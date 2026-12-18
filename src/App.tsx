@@ -138,7 +138,7 @@ export function App() {
       )}
       {!showDiag && !s.activePlot && (
         <p className="hint">
-          Toca el suelo para caminar · toca una parcela para ir hasta ella · pellizca con dos dedos para acercar
+          Toca para caminar · arrastra para mover el mapa · pellizca para acercar
         </p>
       )}
     </div>

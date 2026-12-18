@@ -1,4 +1,5 @@
 // Cámara en tres cuartos con ángulo fijo (sin rotación).
+// Un dedo: tocar = caminar; arrastrar = desplazar la vista.
 // Dos dedos: pellizcar para acercar o alejar, y arrastrar para desplazar la vista.
 // En el ordenador: rueda del ratón para el zoom.
 import { useEffect, useRef } from 'react';
@@ -31,7 +32,9 @@ export function CameraRig() {
     cam.lookAt(target.current);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    setState({ viewZoomed: cam.zoom > baseZoom.current * 1.05 });
+    setState({
+      viewZoomed: cam.zoom > baseZoom.current * 1.05 || target.current.distanceTo(HOME) > 0.2,
+    });
   };
 
   // Vista general: todo el jardín cabe en pantalla.
@@ -80,10 +83,17 @@ export function CameraRig() {
       return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
     };
 
+    // Arrastre con un dedo (o con el ratón): a partir de 8 px deja de ser un toque.
+    let drag: { id: number; sx: number; sy: number; x: number; y: number; active: boolean } | null = null;
+    const DRAG_THRESHOLD = 8;
+
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 2) {
+      if (pts.size === 1) {
+        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, active: false };
+      } else if (pts.size === 2) {
+        drag = null;
         last = pinchState();
         gestureUntil = Infinity;
       }
@@ -91,6 +101,23 @@ export function CameraRig() {
     const move = (e: PointerEvent) => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1 && drag && drag.id === e.pointerId) {
+        if (!drag.active && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > DRAG_THRESHOLD) {
+          drag.active = true;
+          gestureUntil = Infinity;
+        }
+        if (drag.active) {
+          const from = groundAt(drag.x, drag.y);
+          const to = groundAt(e.clientX, e.clientY);
+          if (from && to) {
+            target.current.add(from.sub(to));
+            apply();
+          }
+        }
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        return;
+      }
       if (pts.size !== 2 || !last) return;
       const now = pinchState();
       // Desplazar: el punto del suelo bajo los dedos acompaña al movimiento.
@@ -107,6 +134,7 @@ export function CameraRig() {
     const up = (e: PointerEvent) => {
       if (!pts.delete(e.pointerId)) return;
       if (pts.size < 2) last = null;
+      if (drag && drag.id === e.pointerId) drag = null;
       if (pts.size === 0 && gestureUntil === Infinity) gestureUntil = performance.now() + 250;
     };
     const wheel = (e: WheelEvent) => {
