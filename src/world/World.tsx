@@ -1,28 +1,16 @@
-// Escena 3D completa: cámara fija, luces, jardín, personaje y tap-to-move.
+// Escena 3D completa: cámara en tres cuartos (con zoom), luces, jardín, personaje y tap-to-move.
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Ground, House, Plants, Plots } from './Garden';
 import { CharacterModel } from './Character';
+import { CameraRig, isGesturing } from './CameraRig';
 import { PLOTS, START_POSITION, type Vec2 } from './layout';
 import { findPath, isWalkable, nearestWalkable } from './navigation';
 import { getState, setState, useAppState } from '../state';
 import { save } from '../storage';
 
 const SPEED = 2.2; // unidades por segundo
-
-/** Cámara fija en tres cuartos, sin rotación. Ajusta el zoom para ver todo el jardín. */
-function FixedCamera() {
-  const { camera, size } = useThree();
-  useEffect(() => {
-    const cam = camera as THREE.OrthographicCamera;
-    cam.position.set(14, 15, 14);
-    cam.lookAt(0, 0, 0.6);
-    cam.zoom = Math.min(size.width / 20.6, size.height / 15);
-    cam.updateProjectionMatrix();
-  }, [camera, size]);
-  return null;
-}
 
 /** Mide fotogramas por segundo y coste de dibujo para el panel de diagnóstico. */
 function Stats() {
@@ -152,6 +140,7 @@ function TestHooks() {
   useEffect(() => {
     (window as unknown as { __prueba: unknown }).__prueba = {
       player: () => getPlayerPosition(),
+      zoom: () => (camera as THREE.OrthographicCamera).zoom,
       isWalkable,
       toScreen: (x: number, z: number) => {
         const v = new THREE.Vector3(x, 0, z).project(camera);
@@ -175,11 +164,13 @@ function Scene({ initial }: { initial: Vec2 }) {
   };
 
   const onTapGround = (e: ThreeEvent<MouseEvent>) => {
+    if (isGesturing()) return;
     setState({ activePlot: null });
     goTo({ x: e.point.x, z: e.point.z });
   };
 
   const onTapPlot = (id: string) => {
+    if (isGesturing()) return;
     const plot = PLOTS.find((p) => p.id === id);
     if (!plot) return;
     const from = getPlayerPosition() ?? initial;
@@ -193,7 +184,7 @@ function Scene({ initial }: { initial: Vec2 }) {
 
   return (
     <>
-      <FixedCamera />
+      <CameraRig />
       <Stats />
       <TestHooks />
       <hemisphereLight args={['#fff3dc', '#7d8f62', 0.9]} />

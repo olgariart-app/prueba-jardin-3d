@@ -128,8 +128,18 @@ export function App() {
       {!s.modelLoaded && <div className="loading">Cargando el jardín…</div>}
       {showDiag && <Diagnostics onClose={() => setShowDiag(false)} />}
       {!showDiag && <PlotPanel />}
+      {!showDiag && s.viewZoomed && (
+        <button
+          className="chip reset-view"
+          onClick={() => setState({ resetViewTick: s.resetViewTick + 1 })}
+        >
+          Ver todo el jardín
+        </button>
+      )}
       {!showDiag && !s.activePlot && (
-        <p className="hint">Toca el suelo para caminar · toca una parcela para ir hasta ella</p>
+        <p className="hint">
+          Toca el suelo para caminar · toca una parcela para ir hasta ella · pellizca con dos dedos para acercar
+        </p>
       )}
     </div>
   );

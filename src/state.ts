@@ -16,6 +16,8 @@ export type AppState = {
   interactions: number;
   activePlot: string | null;
   online: boolean;
+  viewZoomed: boolean;
+  resetViewTick: number;
 };
 
 let state: AppState = {
@@ -32,6 +34,8 @@ let state: AppState = {
   interactions: 0,
   activePlot: null,
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
+  viewZoomed: false,
+  resetViewTick: 0,
 };
 
 const listeners = new Set<() => void>();

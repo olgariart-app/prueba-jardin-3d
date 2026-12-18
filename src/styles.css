@@ -198,3 +198,9 @@ button {
   margin-top: 10px !important;
   font-size: 11px !important;
 }
+
+.reset-view {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 52px);
+  right: 12px;
+}
